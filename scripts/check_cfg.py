@@ -31,7 +31,7 @@ def main():
     tr = lambda v: b.NAME_FIXES.get(v) or ja.get(v) or v
 
     heroes = sorted({tr(h["name"]) for h in cfg["hero"] if not h["name"].startswith("军略_")})
-    skills = sorted({tr(s["name"]) for s in cfg["skill"] if s["skill_kind"] in b.MAIN_KINDS and s["grade"] >= 3})
+    skills = sorted({tr(s["name"]) for s in cfg["skill"] if s["skill_kind"] in b.MAIN_KINDS and s["grade"] >= 3 and not b.is_season_variant(s["name"])})
     now = {"version": cfg.get("version"), "heroes": heroes, "skills": skills}
 
     if not SEEN.exists():

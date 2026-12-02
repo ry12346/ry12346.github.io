@@ -41,6 +41,11 @@ NAME_FIXES = {
 }
 
 
+def is_season_variant(cn_name: str) -> bool:
+    """時勢英傑（シーズンごとに強化される武将）の強化版戦法。cfg では「信义贯彻-军略」のように「-军略」が付く"""
+    return cn_name.endswith("-军略")
+
+
 def text(s: str) -> str:
     s = re.sub(r"<br\s*/?>", "\n", s)
     s = re.sub(r"<[^>]+>", "", s)
@@ -353,6 +358,8 @@ def main():
     for s in cfg["skill"]:
         if s["skill_kind"] not in MAIN_KINDS or s["grade"] < 3:  # C・D戦法は収録しない
             continue
+        if is_season_variant(s["name"]):  # 時勢英傑の強化版（「〇〇-军略」）は入手できる戦法ではない
+            continue
         name = tr(s["name"])
         rec = {
             "id": s["id"],
@@ -447,6 +454,8 @@ def main():
         if key in official_heroes:  # 公式ニュースの Lv1・成長値を最優先
             rec["stats"] = {k2: official_heroes[key][label] for label, k2 in STAT_KEYS if label in official_heroes[key]}
             rec["statsOfficial"] = True
+            if official_heroes[key].get("特性"):  # 公式の解説画像の特性（1〜4番目が無凸・1凸・3凸・5凸）
+                rec["traits"] = official_heroes[key]["特性"]
         if not rec["stats"]:
             # Lv1・成長値はどこにも無いので Lv50 の値だけ持つ（kenbo を優先。SLGSIM は Wiki と1割ほど食い違うため）
             rec["lv50"] = (ken_gen.get(key) or {}).get("lv50") or (slg_gen.get(key) or {}).get("lv50")
