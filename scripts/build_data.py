@@ -46,6 +46,21 @@ def is_season_variant(cn_name: str) -> bool:
     return cn_name.endswith("-军略")
 
 
+TROOP_NAMES = ("足軽", "騎兵", "弓兵", "鉄砲", "兵器")
+
+
+def troop_bonus_from_traits(traits: list) -> list:
+    """特性の「部隊の足軽・弓兵レベル+2」「部隊の足軽レベルが2増加」から兵種ボーナスを作る（兵種ごとに一番大きい値）"""
+    best: dict = {}
+    for t in traits or []:
+        m = re.search(r"部隊の((?:足軽|騎兵|弓兵|鉄砲|兵器)(?:[・と](?:足軽|騎兵|弓兵|鉄砲|兵器))*)レベル(?:が)?\s*\+?\s*(\d+)", t.get("effect", ""))
+        if not m:
+            continue
+        for troop in re.split(r"[・と]", m.group(1)):
+            best[troop] = max(best.get(troop, 0), int(m.group(2)))
+    return [{"troop": troop, "value": f"+{best[troop]}"} for troop in TROOP_NAMES if troop in best]
+
+
 def text(s: str) -> str:
     s = re.sub(r"<br\s*/?>", "\n", s)
     s = re.sub(r"<[^>]+>", "", s)
@@ -462,6 +477,9 @@ def main():
         rec["limited"] = (official_heroes.get(key) or {}).get("限定") or (ken_gen.get(key) or {}).get("limited", "")
         if not rec["traits"] and key in ken_gen:
             rec["traits"] = ken_gen[key]["traits"]
+        if not rec["troopBonus"]:
+            # Wiki にまだページが無い武将（新シーズンの武将など）は、特性の「部隊の足軽レベル+2」などから作る
+            rec["troopBonus"] = troop_bonus_from_traits(rec["traits"])
         if not rec["kana"] and key in slg_gen:
             rec["kana"] = slg_gen[key]["kana"]
         rec["kana"] = hero_kana.get(key, rec["kana"])
