@@ -18,9 +18,9 @@ export const TOOLS = [
   },
   {
     url: "https://ry12346.github.io/shinsen-enemy-db-vision/",
-    icon: "敵",
-    title: "敵部隊データベース",
-    desc: "敵部隊の編成を戦報画像とあわせて記録・検索するデータベース",
+    icon: "策",
+    title: "真戦 作戦室",
+    desc: "敵部隊の記録・検索、マイ編成、模擬戦（土地守備軍・Tier測定）をまとめた一門向けの作戦室",
   },
   {
     url: "https://ry12346.github.io/occupation-time-calculator/",
