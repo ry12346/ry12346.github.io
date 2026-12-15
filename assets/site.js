@@ -40,8 +40,12 @@ export function $(sel, root = document) {
   return root.querySelector(sel);
 }
 
+// 毎日のように変わるもの（ニュース・更新日時）は、開くたびにサーバーへ確かめる。
+// 武将・戦法・編成などはめったに変わらないので、ブラウザに残っているもの（最長10分）をそのまま使い、ページをすぐ出す
+const FRESH = /^(news|meta)/;
+
 export async function loadJSON(name) {
-  const res = await fetch(`data/${name}`, { cache: "no-cache" });
+  const res = await fetch(`data/${name}`, FRESH.test(name) ? { cache: "no-cache" } : {});
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
   return res.json();
 }
@@ -129,17 +133,30 @@ export function getQuery(key, list = false) {
   return list ? v.split(",").filter(Boolean) : v;
 }
 
-/** スクロール位置を覚えておき、「戻る」で帰ってきたときに復元する。描画が終わってから呼ぶ */
-export function keepScroll(key) {
+/**
+ * スクロール位置を覚えておき、「戻る」で帰ってきたときに復元する。描画が終わってから呼ぶ。
+ * anchor を渡すと、画面のいちばん上に見えていたその要素（何番目か）を覚えて、そこへ戻す。
+ * 画面に近づいてから描く一覧（content-visibility）は、まだ描いていない所の高さが見込みなので、位置の数字だけでは戻せないため
+ */
+export function keepScroll(key, { anchor = "" } = {}) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || "null");
     if (isBackNav() && saved && saved.url === location.search) {
       history.scrollRestoration = "manual";
-      requestAnimationFrame(() => window.scrollTo(0, saved.y));
+      requestAnimationFrame(() => {
+        const el = anchor && saved.index >= 0 ? document.querySelectorAll(anchor)[saved.index] : null;
+        window.scrollTo(0, el ? el.getBoundingClientRect().top + scrollY - saved.offset : saved.y);
+      });
     }
   } catch {}
   addEventListener("pagehide", () => {
-    try { sessionStorage.setItem(key, JSON.stringify({ url: location.search, y: scrollY })); } catch {}
+    const state = { url: location.search, y: scrollY };
+    if (anchor) {
+      const list = [...document.querySelectorAll(anchor)];
+      const index = list.findIndex((el) => el.getBoundingClientRect().bottom > 0);
+      if (index >= 0) Object.assign(state, { index, offset: list[index].getBoundingClientRect().top });
+    }
+    try { sessionStorage.setItem(key, JSON.stringify(state)); } catch {}
   });
 }
 

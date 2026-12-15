@@ -45,9 +45,12 @@ import { $, esc, fold, loadJSON, chipGroup, setQuery, getQuery, keepScroll } fro
 const TROOPS = ["騎兵", "弓兵", "鉄砲", "足軽", "兵器"];
 const KINDS = ["能動", "突撃", "受動", "指揮", "兵種", "陣法"];
 const GRADES = ["S", "A", "B", "C", "D"];
-const skills = await loadJSON("skills.json");
-const adjustments = await loadJSON("adjustments.json").catch(() => ({}));
-const formations = await loadJSON("formations.json").catch(() => ({ 編制: [] }));
+// 3つは同時に読む（順番に待つと、そのぶん表示が遅れる）
+const [skills, adjustments, formations] = await Promise.all([
+  loadJSON("skills.json"),
+  loadJSON("adjustments.json").catch(() => ({})),
+  loadJSON("formations.json").catch(() => ({ 編制: [] })),
+]);
 // 公式のおすすめ編制・武将解説で、その戦法を推奨されている武将
 const recommendedBy = new Map();
 const addRec = (t, name) => {
@@ -165,7 +168,7 @@ if (initialSort) {
   for (const x of $("#sort").children) x.setAttribute("aria-pressed", x === initialSort);
 }
 render();
-keepScroll("tactics-scroll");
+keepScroll("tactics-scroll", { anchor: "#list > .tcard" });
 </script>
 </body>
 </html>
