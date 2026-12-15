@@ -287,7 +287,7 @@ function recommendSection(h) {
   const r = recommendFor(h.name);
   if (!r.uses.length && !r.notes.length) return "";
   const src = (id) => sources.get(id);
-  const srcLink = (id) => `<a href="news.html#${id}">出典：公式「${esc(src(id)?.title || "")}」（${esc(src(id)?.date || "")}）</a>`;
+  const srcLink = (id) => `<a href="news.html#${esc(id)}">出典：${String(id).startsWith("tw-") ? "台湾版公式" : "公式"}「${esc(src(id)?.title || "")}」（${esc(src(id)?.date || "")}）</a>`;
   const or = (list) => L(list).map(tacticLink).join(" / ");
   return `
     <section>

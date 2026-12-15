@@ -71,6 +71,20 @@ python scripts/build_data.py
 
 画像だけの記事（新武将徹底解説、大名録など）の数値をデータに反映するときは、画像を読んで `data/official.json` に入れる。
 
+## 台湾版の記事（Issue で取り込み）
+
+台湾版のニュースは Facebook の公式ページ（Nobunaga.Shinsen.TW）の投稿に、公式コミュニティの記事への短縮URLとして載る。記事IDが連番ではなく、一覧もログインしないと取れないので、新着は自動では探さない。取り込みたい記事（大名錄・編成の紹介など）だけを次の手順で入れる。
+
+1. GitHub でこのリポジトリの Issue を作る。題名に「台湾版」を入れ、本文に短縮URLを貼る（複数なら1行に1つ）。Issue のテンプレート「台湾版の記事を取り込む」を使ってもよい
+2. GitHub Actions（`.github/workflows/import-tw-news.yml`）が `scripts/fetch_tw_post.py` を実行する。短縮URLをたどって元の記事を開き、`data/news_tw.json`（一覧）と `data/news/tw-{記事ID}.json`（本文）をコミットする
+3. 結果を Issue にコメントして閉じる。取り込めないURLがあったときは閉じずに残すので、本文を直して保存するともう一度実行する
+
+リポジトリの持ち主が作った Issue だけを受け付ける。手で動かすときは `python scripts/fetch_tw_post.py URL`。
+
+`news.html` では日本版と日付順に混ぜて「台湾版」の印を付けて出す。記事の id は `tw-` で始まる文字列（日本版は数字）。
+
+台湾版の記事の画像を `data/formations.json` に入れるときは、`出典` の id に `tw-…` をそのまま使う（おすすめ編成・武将一覧では「出典：台湾版公式」と出る）。武将名・戦法名は繁体字から日本版の名前（`data/skills.json` `data/heroes.json`）に直す。
+
 ## 新しいツールを追加する
 
 `assets/site.js` の `TOOLS` に1件足すと、トップページにカードが出る。

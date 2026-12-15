@@ -207,6 +207,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;font-size:11px;color:v
 .news-cat[data-c=武将・戦法]{background:var(--gold-soft);color:#7a5a24}
 .news-cat[data-c=大名録・戦況]{background:#efe6f5;color:#5b3a7a}
 .news-cat[data-c=イベント]{background:var(--ok-bg);color:var(--ok)}
+.news-tw{background:#fde8e4;color:#9a3a2a}
 .news-sum{margin:-6px 14px 10px;font-size:12px;color:var(--muted)}
 .news-body{border-top:1px dashed var(--line);padding:12px 14px}
 .news-img-bar{margin-bottom:12px}
