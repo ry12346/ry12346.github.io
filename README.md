@@ -79,6 +79,13 @@ python scripts/build_data.py
 2. GitHub Actions（`.github/workflows/import-tw-news.yml`）が `scripts/fetch_tw_post.py` を実行する。短縮URLをたどって元の記事を開き、`data/news_tw.json`（一覧）と `data/news/tw-{記事ID}.json`（本文）をコミットする
 3. 結果を Issue にコメントして閉じる。取り込めないURLがあったときは閉じずに残すので、本文を直して保存するともう一度実行する
 
+短縮URLが無く、画像だけの投稿もある。Facebook は自動では読めないので、画像を端末に保存して Issue の本文に貼る（題名は「台湾版 大名錄 S3」のように「台湾版」の後ろに記事の名前を足す）。
+- 貼った画像を落として幅1280px以下の WebP に縮め、`data/news/tw-img/tw-i{Issue番号}-{n}.webp` に保存する（Actions で Pillow を入れて変換）
+- 記事の id は `tw-i{Issue番号}`、題名は Issue の題名から「台湾版」を除いたもの、種類は題名から決める
+- 日付は Issue を作った日。違うときは本文に「日付：12/12」と書く
+- 投稿のURLも貼ってあれば出典のリンクにする（無ければ Facebook のページへのリンク）
+- Issue を直して保存すると作り直す（同じ id で上書き）
+
 リポジトリの持ち主が作った Issue だけを受け付ける。手で動かすときは `python scripts/fetch_tw_post.py URL`。
 
 `news.html` では日本版と日付順に混ぜて「台湾版」の印を付けて出す。記事の id は `tw-` で始まる文字列（日本版は数字）。

@@ -1,7 +1,7 @@
 name: 台湾版の記事の取り込み
 
 # 題名に「台湾版」を含む Issue を作ると、本文に貼ったURL（Facebook の投稿の短縮URLなど）の
-# 記事を取り込んでコミットし、結果を Issue に書いて閉じる。
+# 記事、または本文に貼った画像を取り込んでコミットし、結果を Issue に書いて閉じる。
 # 公開リポジトリなので、リポジトリの持ち主が作った Issue だけを受け付ける。
 on:
   issues:
@@ -23,6 +23,8 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ISSUE: ${{ github.event.issue.number }}
       ISSUE_BODY: ${{ github.event.issue.body }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_CREATED: ${{ github.event.issue.created_at }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,11 +32,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: 画像の変換に使うライブラリを入れる
+        run: pip install --quiet pillow
+
       - name: 記事を取り込む
         id: fetch
         run: |
           printf '%s' "$ISSUE_BODY" > "$RUNNER_TEMP/body.txt"
-          if python scripts/fetch_tw_post.py --file "$RUNNER_TEMP/body.txt" --report "$RUNNER_TEMP/result.md"; then
+          if python scripts/fetch_tw_post.py --file "$RUNNER_TEMP/body.txt" --issue "$ISSUE" --title "$ISSUE_TITLE" --created "$ISSUE_CREATED" --report "$RUNNER_TEMP/result.md"; then
             echo "ok=1" >> "$GITHUB_OUTPUT"
           else
             echo "ok=0" >> "$GITHUB_OUTPUT"
