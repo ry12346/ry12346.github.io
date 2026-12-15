@@ -122,9 +122,13 @@ const resized = (src, w) => `${src}?x-oss-process=image/resize,w_${w}/format,web
 function showImages(body) {
   for (const img of body.querySelectorAll("img[data-orig]")) {
     const src = img.dataset.orig;
-    img.srcset = `${resized(src, 720)} 720w, ${resized(src, 1080)} 1080w`;
-    img.sizes = "(max-width: 760px) 100vw, 900px";
-    img.src = resized(src, 720);
+    if (/^https:/.test(src)) {
+      img.srcset = `${resized(src, 720)} 720w, ${resized(src, 1080)} 1080w`;
+      img.sizes = "(max-width: 760px) 100vw, 900px";
+      img.src = resized(src, 720);
+    } else {
+      img.src = src; // 台湾版の Facebook の画像（このサイトに縮めて保存済み）
+    }
     img.loading = "lazy";
     const a = document.createElement("a");
     a.href = src;
@@ -167,7 +171,7 @@ $("#list").addEventListener("click", async (e) => {
     body.innerHTML = `${count ? `<div class="news-img-bar"><button type="button" class="rp-btn news-img-btn">画像を表示（${count}枚）</button>
         <p class="small muted" style="margin:6px 0 0">通信量を抑えた縮小版を表示します。画像を押すと元の大きさで開きます。</p></div>` : ""}
       <div class="news-html">${html}</div>
-      <p class="small"><a href="${esc(n.url)}" target="_blank" rel="noopener">${n.region === "台湾版" ? "台湾版の公式コミュニティで見る" : "公式サイトで見る"} ↗</a></p>`;
+      <p class="small"><a href="${esc(n.url)}" target="_blank" rel="noopener">${n.source === "facebook" ? "台湾版の公式 Facebook で見る" : n.region === "台湾版" ? "台湾版の公式コミュニティで見る" : "公式サイトで見る"} ↗</a></p>`;
     body.dataset.loaded = "1";
   } catch {
     body.innerHTML = '<p class="muted small">本文を読み込めませんでした。</p>';
@@ -197,7 +201,7 @@ function openArticle(id) {
   history.replaceState(null, "", `#${id}`);
 }
 const hashId = decodeURIComponent(location.hash.slice(1));
-if (/^(\d+|tw-[0-9a-f]{24})$/.test(hashId)) openArticle(hashId);
+if (/^(\d+|tw-[0-9a-z]+)$/.test(hashId)) openArticle(hashId);
 </script>
 </body>
 </html>
