@@ -15,12 +15,13 @@
   <div class="page-head">
     <div class="eyebrow">OFFICIAL NEWS</div>
     <h1>公式ニュース</h1>
-    <p>公式サイトのお知らせを毎日自動で取り込んでいます。タイトルを押すと本文を表示します。</p>
+    <p>公式サイトのお知らせを毎日自動で取り込んでいます。台湾版の公式の記事（大名錄・編成の紹介など）も選んで載せています。タイトルを押すと本文を表示します。</p>
   </div>
 
   <div class="card filters">
     <div class="frow"><input class="search" id="q" type="search" placeholder="タイトル・本文で検索（例：重農主義、伊達政宗）" autocomplete="off"></div>
     <div class="frow" id="f-cat"><label>種類</label></div>
+    <div class="frow" id="f-region" hidden><label>版</label></div>
   </div>
 
   <div class="toolbar">
@@ -37,8 +38,13 @@ import { $, esc, fold, loadJSON } from "./assets/site.js";
 
 const ORDER = ["メンテナンス", "武将・戦法", "大名録・戦況", "シーズン", "イベント", "お知らせ", "サーバー予定"];
 const PAGE = 30;
-const news = await loadJSON("news.json");
-for (const n of news) n._q = fold(n.title + " " + n.summary);
+// 日本版（毎日自動）と台湾版（選んで取り込み。id は "tw-…"）を日付の新しい順に並べる
+const jp = await loadJSON("news.json");
+const tw = await loadJSON("news_tw.json").catch(() => []);
+for (const n of jp) n.region = "日本版";
+const news = [...jp, ...tw].sort((a, b) => b.date.localeCompare(a.date));
+for (const n of news) n._q = fold(n.title + " " + n.summary + " " + (n.text || ""));
+const sameId = (a, b) => String(a) === String(b);
 
 // 種類チップ: 初期状態は「サーバー予定」以外を表示（選択なし＝サーバー予定を除く全部）
 const selected = new Set();
@@ -54,6 +60,22 @@ $("#f-cat").addEventListener("click", (e) => {
   shown = PAGE;
   render();
 });
+// 版チップ（台湾版の記事があるときだけ出す）: 選択なし＝両方
+const regions = new Set();
+if (tw.length) {
+  $("#f-region").hidden = false;
+  $("#f-region").insertAdjacentHTML("beforeend", ["日本版", "台湾版"].map((r) =>
+    `<button type="button" class="chip" aria-pressed="false" data-v="${r}">${r}（${news.filter((n) => n.region === r).length}）</button>`).join(""));
+  $("#f-region").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    const v = b.dataset.v;
+    regions.has(v) ? regions.delete(v) : regions.add(v);
+    b.setAttribute("aria-pressed", regions.has(v));
+    shown = PAGE;
+    render();
+  });
+}
 // 本文の全文検索: 最初に検索したときだけ本文テキストを読み込む
 let fullText = null;
 $("#q").addEventListener("input", async () => {
@@ -62,7 +84,7 @@ $("#q").addEventListener("input", async () => {
     fullText = {};
     try {
       const t = await loadJSON("news_text.json");
-      for (const n of news) n._q += " " + fold(t[n.id] || "");
+      for (const n of jp) n._q += " " + fold(t[n.id] || "");
     } catch {}
   }
   render();
@@ -71,7 +93,8 @@ $("#q").addEventListener("input", async () => {
 let shown = PAGE;
 function filtered() {
   const q = fold($("#q").value);
-  return news.filter((n) => !n.empty && (selected.size ? selected.has(n.category) : n.category !== "サーバー予定") && (!q || n._q.includes(q)));
+  return news.filter((n) => !n.empty && (selected.size ? selected.has(n.category) : n.category !== "サーバー予定")
+    && (!regions.size || regions.has(n.region)) && (!q || n._q.includes(q)));
 }
 
 function render() {
@@ -79,10 +102,11 @@ function render() {
   $("#count").textContent = `${rows.length} 件`;
   $("#hint").textContent = selected.size ? "" : "「サーバー予定」（一部サーバーの開幕・評定の予告）は種類を選ぶと表示します";
   $("#list").innerHTML = rows.slice(0, shown).map((n) => `
-    <article class="news-item" data-id="${n.id}">
+    <article class="news-item" data-id="${esc(n.id)}">
       <button type="button" class="news-head" aria-expanded="false">
         <span class="news-date">${esc(n.date)}</span>
         <span class="tag news-cat" data-c="${esc(n.category)}">${esc(n.category)}</span>
+        ${n.region === "台湾版" ? '<span class="tag news-tw">台湾版</span>' : ""}
         <span class="news-title">${esc(n.title)}${n.imageOnly ? ' <span class="small muted">（画像）</span>' : ""}</span>
       </button>
       ${n.summary ? `<p class="news-sum">${esc(n.summary)}</p>` : ""}
@@ -122,7 +146,7 @@ $("#list").addEventListener("click", async (e) => {
   if (inner) {
     // リンク集の記事から、ほかの記事を開く
     e.preventDefault();
-    openArticle(+inner.dataset.news);
+    openArticle(inner.dataset.news);
     return;
   }
   const head = e.target.closest(".news-head");
@@ -135,7 +159,7 @@ $("#list").addEventListener("click", async (e) => {
   if (open || body.dataset.loaded) return;
   body.innerHTML = '<p class="muted small">読み込み中…</p>';
   try {
-    const n = news.find((x) => x.id === +item.dataset.id);
+    const n = news.find((x) => sameId(x.id, item.dataset.id));
     const d = await loadJSON(`news/${n.id}.json`);
     // 画像は src を外して読み込まないようにし、「画像を表示」を押したときだけ縮小版を読み込む
     const html = d.html.replace(/<img src="([^"]+)"[^>]*>/g, (_, src) => `<img data-orig="${src}" alt="">`);
@@ -143,7 +167,7 @@ $("#list").addEventListener("click", async (e) => {
     body.innerHTML = `${count ? `<div class="news-img-bar"><button type="button" class="rp-btn news-img-btn">画像を表示（${count}枚）</button>
         <p class="small muted" style="margin:6px 0 0">通信量を抑えた縮小版を表示します。画像を押すと元の大きさで開きます。</p></div>` : ""}
       <div class="news-html">${html}</div>
-      <p class="small"><a href="${esc(n.url)}" target="_blank" rel="noopener">公式サイトで見る ↗</a></p>`;
+      <p class="small"><a href="${esc(n.url)}" target="_blank" rel="noopener">${n.region === "台湾版" ? "台湾版の公式コミュニティで見る" : "公式サイトで見る"} ↗</a></p>`;
     body.dataset.loaded = "1";
   } catch {
     body.innerHTML = '<p class="muted small">本文を読み込めませんでした。</p>';
@@ -154,21 +178,26 @@ render();
 
 // #記事ID の記事を開く（トップページやリンク集の記事から来たとき）
 function openArticle(id) {
-  const n = news.find((x) => x.id === id);
-  if (!n) { window.open(`https://nobunaga-shinsen.qookkagames.jp/prism-mfqju6aj/#/news/${id}`, "_blank", "noopener"); return; }
+  const n = news.find((x) => sameId(x.id, id));
+  if (!n) { if (/^\d+$/.test(id)) window.open(`https://nobunaga-shinsen.qookkagames.jp/prism-mfqju6aj/#/news/${id}`, "_blank", "noopener"); return; }
   $("#q").value = "";
+  if (regions.size && !regions.has(n.region)) {
+    regions.add(n.region);
+    document.querySelector(`#f-region .chip[data-v="${n.region}"]`)?.setAttribute("aria-pressed", "true");
+  }
   if (!selected.has(n.category) && (selected.size || n.category === "サーバー予定")) {
     selected.add(n.category);
     document.querySelector(`#f-cat .chip[data-v="${n.category}"]`)?.setAttribute("aria-pressed", "true");
   }
-  const pos = filtered().findIndex((x) => x.id === id);
+  const pos = filtered().findIndex((x) => sameId(x.id, id));
   if (pos >= shown) shown = pos + 1;
   render();
-  const el = document.querySelector(`.news-item[data-id="${id}"] .news-head`);
+  const el = document.querySelector(`.news-item[data-id="${CSS.escape(String(id))}"] .news-head`);
   if (el) { el.click(); el.scrollIntoView({ block: "start" }); }
   history.replaceState(null, "", `#${id}`);
 }
-if (+location.hash.slice(1)) openArticle(+location.hash.slice(1));
+const hashId = decodeURIComponent(location.hash.slice(1));
+if (/^(\d+|tw-[0-9a-f]{24})$/.test(hashId)) openArticle(hashId);
 </script>
 </body>
 </html>

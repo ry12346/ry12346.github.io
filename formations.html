@@ -88,7 +88,7 @@ function render() {
       ${f.方針 ? `<p class="small" style="margin:0">${esc(f.方針)}</p>` : ""}
       <div class="fm-members">${f.武将.map(member).join("")}</div>
       ${f.備考 ? `<p class="small muted" style="margin:0">${esc(f.備考)}</p>` : ""}
-      <p class="small" style="margin:0"><a href="news.html#${f.出典}">出典：公式「${esc(f.src.title || "")}」（${esc(f.src.date || "")}）</a></p>
+      <p class="small" style="margin:0"><a href="news.html#${esc(f.出典)}">出典：${String(f.出典).startsWith("tw-") ? "台湾版公式" : "公式"}「${esc(f.src.title || "")}」（${esc(f.src.date || "")}）</a></p>
     </article>`).join("") || `<div class="empty card">該当する編制がありません</div>`;
 }
 
