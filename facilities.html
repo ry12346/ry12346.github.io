@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f3443">
+<title>施設 | 真戦データ帳</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%231f3443%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 text-anchor=%27middle%27 fill=%27%23f2d9a8%27 font-weight=%27900%27%3E%E7%9C%9F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="page-head">
+    <div class="eyebrow">FACILITIES</div>
+    <h1>施設</h1>
+    <p>本城（内政・軍事）と支城の施設。今のLvと目標のLvを選ぶと、必要な資源と時間の合計を出します。</p>
+  </div>
+
+  <section class="card ms-sum fc-sum" aria-label="選んだ昇格の合計">
+    <div class="ms-sum-row">
+      <div>
+        <div class="ms-sum-label">選んだ昇格に必要な資源</div>
+        <div class="fc-sum-res" id="sum-res" aria-live="polite"></div>
+      </div>
+      <div class="ms-sum-btns">
+        <button type="button" class="ms-btn" id="clear-to">目標をはずす</button>
+      </div>
+    </div>
+    <div class="ms-sum-other" id="sum-other"></div>
+  </section>
+
+  <div class="seg fc-tabs" role="tablist" id="tabs"></div>
+  <nav class="ms-jump fc-jump" id="jump" aria-label="施設"></nav>
+  <div class="fc-list" id="list"></div>
+</main>
+
+<script type="module">
+import { $, esc, loadJSON } from "./assets/site.js";
+
+const data = await loadJSON("castle.json");
+const STORE = "databook-facilities";
+const TAB_KEY = "databook-facilities-tab";
+const RES = ["木材", "鉄鉱", "石材"];
+
+const n = (v) => v.toLocaleString();
+// 4桁以上の数字にカンマを入れる（"+20000" → "+20,000"、"+1700/時間" → "+1,700/時間"）
+const fmtVal = (s) => String(s).replace(/\d{4,}/g, (d) => n(+d));
+// 時間はゲームと同じ 時:分:秒
+const fmtSec = (s) => {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`;
+};
+
+// 天守は内政・軍事のどちらにも出す（同じものなので合計は1回だけ）
+const keepOf = (tab) => (tab.key === "branch" ? data.branchKeep : data.keep);
+const itemsOf = (tab) => [keepOf(tab), ...tab.items];
+const all = new Map();
+for (const t of data.tabs) for (const it of itemsOf(t)) all.set(it.id, it);
+const minOf = (it) => it.min ?? 0;
+
+// 今のLv・目標のLv
+let state = {};
+try { state = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch {}
+const get = (it) => {
+  const s = state[it.id] || [];
+  const cur = Math.min(it.max, Math.max(minOf(it), s[0] ?? minOf(it)));
+  const to = Math.min(it.max, Math.max(cur, s[1] ?? cur));
+  return [cur, to];
+};
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+
+// cur → to に必要な資源と時間（steps[i] は Lv i → i+1）
+const cost = (it, cur, to) => {
+  const t = [0, 0, 0, 0];
+  for (let i = cur; i < to; i++) it.steps[i].forEach((v, k) => (t[k] += v));
+  return t;
+};
+const resLine = (t) => RES.map((r, k) => (t[k] ? `<span>${r} <b>${n(t[k])}</b></span>` : "")).join("");
+
+let tabKey = localStorage.getItem(TAB_KEY);
+if (!data.tabs.some((t) => t.key === tabKey)) tabKey = data.tabs[0].key;
+
+$("#tabs").innerHTML = data.tabs.map((t) => `<button type="button" role="tab" data-tab="${t.key}">${esc(t.label)}<span class="fc-tab-n" data-n="${t.key}"></span></button>`).join("");
+
+const lvOpts = (it, sel, from) => {
+  let h = "";
+  for (let lv = from; lv <= it.max; lv++) h += `<option value="${lv}"${lv === sel ? " selected" : ""}>${lv === 0 ? "未建設" : `Lv${lv}`}</option>`;
+  return h;
+};
+
+function levelTable(it) {
+  const head = `<tr><th>昇格</th>${it.levels ? it.cols.map((c) => `<th class="num">${esc(c)}</th>`).join("") : ""}${RES.map((r) => `<th class="num">${r}</th>`).join("")}<th class="num">時間</th></tr>`;
+  // 1行＝1回の昇格（Lv i → i+1）。効果は昇格した後の値
+  const rows = it.steps.map((s, i) => {
+    const lv = i + 1;
+    const owned = lv <= minOf(it); // 天守のように最初からあるLv
+    const label = owned ? `Lv${lv}` : lv === 1 ? "建設" : `Lv${lv - 1}→${lv}`;
+    const need = it.keepNeed?.[i] ? `<span class="fc-need">天守Lv${it.keepNeed[i]}</span>` : "";
+    const eff = it.levels ? it.levels[i].map((v) => `<td class="num">${esc(fmtVal(v))}</td>`).join("") : "";
+    const res = owned ? `${"<td class=\"num\">—</td>".repeat(4)}` : `${s.slice(0, 3).map((v) => `<td class="num">${v ? n(v) : "—"}</td>`).join("")}<td class="num">${fmtSec(s[3])}</td>`;
+    return `<tr data-lv="${lv}"><td>${label}${need}</td>${eff}${res}</tr>`;
+  }).join("");
+  let extra = "";
+  if (it.table) {
+    extra = `<div class="table-wrap fc-table"><table class="data"><thead><tr>${it.cols.map((c) => `<th class="num">${esc(c)}</th>`).join("")}</tr></thead><tbody>${it.table.map((r) => `<tr>${r.map((v) => `<td class="num">${esc(fmtVal(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  return `<div class="table-wrap fc-table"><table class="data"><thead>${head}</thead><tbody>${rows}</tbody></table></div>${extra}`;
+}
+
+function card(it) {
+  const [cur, to] = get(it);
+  const meta = [
+    it.unlock ? `天守Lv${it.unlock}で解放` : "",
+    `最大Lv${it.max}`,
+    it.cond?.length ? `建設条件：${it.cond.join("、")}` : "",
+  ].filter(Boolean).map((s) => `<span>${esc(s)}</span>`).join("");
+  return `
+  <section class="card fc-item" id="fc-${esc(it.id)}" data-id="${esc(it.id)}">
+    <div class="fc-head">
+      <h2 class="fc-name">${esc(it.name)}</h2>
+      <div class="fc-meta">${meta}</div>
+    </div>
+    <p class="fc-desc">${esc(it.desc)}${it.special ? `<span class="fc-special">Lv${it.special.lv} 特殊効果：${esc(it.special.text)}</span>` : ""}</p>
+    <div class="fc-ctl">
+      <label>今 <select class="fc-cur" aria-label="${esc(it.name)} の今のLv">${lvOpts(it, cur, minOf(it))}</select></label>
+      <span class="fc-arrow">→</span>
+      <label>目標 <select class="fc-to" aria-label="${esc(it.name)} の目標のLv">${lvOpts(it, to, minOf(it))}</select></label>
+      <button type="button" class="ms-btn fc-max">最大</button>
+    </div>
+    <div class="fc-sub"></div>
+    <details class="fc-detail"><summary>レベルごとの効果と費用</summary>${levelTable(it)}</details>
+  </section>`;
+}
+
+function renderTab() {
+  const tab = data.tabs.find((t) => t.key === tabKey);
+  const items = itemsOf(tab);
+  document.querySelectorAll("#tabs [data-tab]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tabKey));
+  $("#jump").innerHTML = items.map((it) => `<a class="chip" href="#fc-${esc(it.id)}">${esc(it.name)}</a>`).join("");
+  $("#list").innerHTML = items.map(card).join("");
+  document.querySelectorAll("#list .fc-item").forEach(updateCard);
+}
+
+function updateCard(el) {
+  const it = all.get(el.dataset.id);
+  const [cur, to] = get(it);
+  el.querySelector(".fc-cur").value = cur;
+  el.querySelector(".fc-to").value = to;
+  el.classList.toggle("on", to > cur);
+  const sub = el.querySelector(".fc-sub");
+  if (to > cur) {
+    const t = cost(it, cur, to);
+    const eff = it.levels
+      ? it.cols.map((c, k) => `<span>${esc(c)} ${cur ? esc(fmtVal(it.levels[cur - 1][k])) : "—"} → <b>${esc(fmtVal(it.levels[to - 1][k]))}</b></span>`).join("")
+      : "";
+    sub.innerHTML = `<div class="fc-sub-res">${resLine(t)}<span>時間 <b>${fmtSec(t[3])}</b></span></div>${eff ? `<div class="fc-sub-eff">${eff}</div>` : ""}`;
+  } else {
+    sub.innerHTML = "";
+  }
+  el.querySelectorAll("tbody tr[data-lv]").forEach((tr) => {
+    const lv = +tr.dataset.lv;
+    tr.classList.toggle("fc-in", lv > cur && lv <= to);
+  });
+}
+
+function updateSum() {
+  const t = [0, 0, 0, 0];
+  let count = 0;
+  for (const it of all.values()) {
+    const [cur, to] = get(it);
+    if (to <= cur) continue;
+    count++;
+    cost(it, cur, to).forEach((v, k) => (t[k] += v));
+  }
+  $("#sum-res").innerHTML = RES.map((r, k) => `<span><small>${r}</small>${n(t[k])}</span>`).join("");
+  $("#sum-other").innerHTML = `<span>施設 ${count}件</span><span>時間（短縮前） ${fmtSec(t[3])}</span>`;
+  for (const tab of data.tabs) {
+    const k = itemsOf(tab).filter((it) => { const [c, to] = get(it); return to > c; }).length;
+    $(`[data-n="${tab.key}"]`).textContent = k ? ` ${k}` : "";
+  }
+  save();
+}
+
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tab]");
+  if (!b || b.dataset.tab === tabKey) return;
+  tabKey = b.dataset.tab;
+  try { localStorage.setItem(TAB_KEY, tabKey); } catch {}
+  renderTab();
+});
+
+$("#list").addEventListener("change", (e) => {
+  const el = e.target.closest(".fc-item");
+  if (!el) return;
+  const it = all.get(el.dataset.id);
+  let [cur, to] = get(it);
+  if (e.target.classList.contains("fc-cur")) {
+    cur = +e.target.value;
+    to = Math.max(cur, to);
+  } else if (e.target.classList.contains("fc-to")) {
+    to = Math.max(cur, +e.target.value);
+  } else return;
+  state[it.id] = [cur, to];
+  // 天守は内政・軍事の両方に出るので、もう一方の表示もそろえる
+  document.querySelectorAll(`.fc-item[data-id="${CSS.escape(it.id)}"]`).forEach(updateCard);
+  updateSum();
+});
+
+$("#list").addEventListener("click", (e) => {
+  const b = e.target.closest(".fc-max");
+  if (!b) return;
+  const el = b.closest(".fc-item");
+  const it = all.get(el.dataset.id);
+  const [cur] = get(it);
+  state[it.id] = [cur, it.max];
+  updateCard(el);
+  updateSum();
+});
+
+$("#clear-to").addEventListener("click", () => {
+  for (const it of all.values()) {
+    const [cur] = get(it);
+    state[it.id] = [cur, cur];
+  }
+  document.querySelectorAll("#list .fc-item").forEach(updateCard);
+  updateSum();
+});
+
+// 合計の高さ（行の折り返しで変わる）を、施設へ飛ぶときの位置合わせに使う
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--ms-sum-h", `${e.target.offsetHeight}px`)).observe($(".ms-sum"));
+
+renderTab();
+updateSum();
+</script>
+</body>
+</html>
