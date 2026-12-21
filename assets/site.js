@@ -6,6 +6,7 @@ const NAV = [
   ["formations.html", "おすすめ編成"],
   ["exp.html", "経験値・資料"],
   ["missions.html", "任務報酬"],
+  ["facilities.html", "施設"],
   ["news.html", "公式ニュース"],
   ["report.html", "情報提供"],
 ];
