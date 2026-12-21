@@ -279,3 +279,42 @@ footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;font-size:11px;color:v
 .fm-or{color:var(--muted);margin:0 2px}
 .fm-member .rec-tac{margin:1px 0}
 @media (max-width:900px){.fm-members{grid-template-columns:1fr}}
+
+/* ---------- missions page ---------- */
+.ms-sum{position:sticky;top:66px;z-index:20;padding:12px 16px;margin-bottom:12px}
+.ms-sum-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px}
+.ms-sum-label{font-size:12px;color:var(--muted);font-weight:700}
+.ms-sum-big{font-size:28px;font-weight:900;color:var(--navy);line-height:1.2;font-variant-numeric:tabular-nums}
+.ms-sum-btns{display:flex;gap:6px}
+.ms-btn{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.ms-btn:hover{border-color:#c4a56f}
+.ms-btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.ms-sum-other{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.ms-sum-other span{white-space:nowrap}
+.ms-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.ms-jump .chip{text-decoration:none}
+.ms-chapters{display:grid;gap:12px}
+/* 章へ飛んだとき、見出しが上に貼り付く合計の下に来るようにする（--ms-sum-h は合計の高さ） */
+.ms-ch{padding:14px 16px;scroll-margin-top:calc(var(--ms-sum-h,110px) + 78px)}
+.ms-ch-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.ms-ch-pick{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ms-ch-no{font-size:12px;font-weight:800;color:var(--gold)}
+.ms-ch-title{font-size:17px;font-weight:800}
+.ms-ch-silver{margin-left:auto;font-size:12px;font-weight:700;color:#7a5a24;white-space:nowrap}
+.ms-list{list-style:none;margin:0;padding:0}
+.ms-list li{border-bottom:1px solid #eef0ee}
+.ms-list li:last-child{border-bottom:0}
+.ms-list li.on{background:#faf5ea}
+.ms-item{display:grid;grid-template-columns:20px 1fr auto;gap:2px 10px;align-items:start;padding:8px 4px;cursor:pointer;font-size:13px}
+.ms-item input,.ms-ch-pick input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--navy);cursor:pointer}
+.ms-rws{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.ms-rw{font-size:11px;border-radius:6px;padding:1px 7px;background:#eef1f0;color:#3f4c53;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ms-rw.silver{background:var(--gold-soft);color:#7a5a24;font-weight:800}
+.ms-clear .ms-text{font-weight:800;color:var(--muted)}
+@media (max-width:760px){
+  .ms-sum{top:0;padding:10px 14px}
+  .ms-sum-big{font-size:24px}
+  .ms-ch{scroll-margin-top:calc(var(--ms-sum-h,110px) + 12px);padding:12px 12px}
+  .ms-item{grid-template-columns:20px 1fr}
+  .ms-rws{grid-column:2;justify-content:flex-start}
+}

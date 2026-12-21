@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f3443">
+<title>任務報酬 | 真戦データ帳</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%231f3443%27/%3E%3Ctext x=%2732%27 y=%2745%27 font-size=%2736%27 text-anchor=%27middle%27 fill=%27%23f2d9a8%27 font-weight=%27900%27%3E%E7%9C%9F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="page-head">
+    <div class="eyebrow">MISSIONS</div>
+    <h1>任務報酬</h1>
+    <p id="lead">第1〜13章の任務と報酬。任務を選ぶと、銀銭などの合計を出します。</p>
+  </div>
+
+  <section class="card ms-sum" aria-label="選んだ任務の合計">
+    <div class="ms-sum-row">
+      <div>
+        <div class="ms-sum-label">選んだ任務の銀銭</div>
+        <div class="ms-sum-big" id="sum-silver" aria-live="polite">0</div>
+      </div>
+      <div class="ms-sum-btns">
+        <button type="button" class="ms-btn" data-act="all">すべて選ぶ</button>
+        <button type="button" class="ms-btn" data-act="none">選択をはずす</button>
+      </div>
+    </div>
+    <div class="ms-sum-other" id="sum-other"></div>
+  </section>
+
+  <nav class="ms-jump" id="jump" aria-label="章"></nav>
+  <div class="ms-chapters" id="chapters"></div>
+</main>
+
+<script type="module">
+import { $, esc, loadJSON } from "./assets/site.js";
+
+const data = await loadJSON("missions.json");
+const STORE = "databook-missions";
+const SILVER = "銀銭";
+// 合計の並び順（ここに無いものは後ろに付く）
+const ORDER = [SILVER, "小判", "木材", "鉄鉱", "石材", "兵糧", "予備兵", "武将経験値", "漢方薬", "気力食料・大"];
+const n = (v) => v.toLocaleString();
+const rw = (r) => Object.entries(r).map(([k, v]) => `<span class="ms-rw${k === SILVER ? " silver" : ""}">${esc(k)} ${n(v)}</span>`).join("");
+const sumOf = (list) => {
+  const t = {};
+  for (const r of list) for (const [k, v] of Object.entries(r)) t[k] = (t[k] || 0) + v;
+  return t;
+};
+
+$("#lead").textContent = `第1〜${data.chapters.length}章の任務と報酬（${data.season}）。任務を選ぶと、銀銭などの合計を出します。`;
+
+// 選べるもの：各章の任務と章クリア報酬
+const items = [];
+for (const c of data.chapters) {
+  c.missions.forEach((m, i) => items.push({ id: `${c.no}-${i + 1}`, ch: c.no, reward: m.reward, mission: true }));
+  items.push({ id: `${c.no}-c`, ch: c.no, reward: c.clear, mission: false });
+}
+const byId = new Map(items.map((it) => [it.id, it]));
+
+$("#jump").innerHTML = data.chapters.map((c) => `<a class="chip" href="#ch-${c.no}">${c.no}章</a>`).join("");
+
+$("#chapters").innerHTML = data.chapters.map((c) => {
+  const silver = sumOf(c.missions.map((m) => m.reward))[SILVER] || 0;
+  return `
+  <section class="card ms-ch" id="ch-${c.no}">
+    <div class="ms-ch-head">
+      <label class="ms-ch-pick"><input type="checkbox" data-ch="${c.no}"><span class="ms-ch-no">第${c.no}章</span><span class="ms-ch-title">${esc(c.title)}</span></label>
+      <span class="ms-ch-silver">${silver ? `銀銭 ${n(silver)}` : "銀銭なし"}</span>
+    </div>
+    <ul class="ms-list">
+      ${c.missions.map((m, i) => `
+      <li><label class="ms-item"><input type="checkbox" data-id="${c.no}-${i + 1}"><span class="ms-text">${esc(m.text)}</span><span class="ms-rws">${rw(m.reward)}</span></label></li>`).join("")}
+      <li class="ms-clear"><label class="ms-item"><input type="checkbox" data-id="${c.no}-c"><span class="ms-text">章クリア報酬</span><span class="ms-rws">${rw(c.clear)}</span></label></li>
+    </ul>
+  </section>`;
+}).join("");
+
+let picked = new Set();
+try {
+  picked = new Set(JSON.parse(localStorage.getItem(STORE) || "[]").filter((id) => byId.has(id)));
+} catch {}
+
+function update() {
+  const chosen = items.filter((it) => picked.has(it.id));
+  const tot = sumOf(chosen.map((it) => it.reward));
+  const count = chosen.filter((it) => it.mission).length;
+  $("#sum-silver").textContent = n(tot[SILVER] || 0);
+  const keys = Object.keys(tot).filter((k) => k !== SILVER).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+  $("#sum-other").innerHTML = `<span>任務 ${count}件</span>` + keys.map((k) => `<span>${esc(k)} ${n(tot[k])}</span>`).join("");
+
+  for (const box of document.querySelectorAll("#chapters input[data-id]")) {
+    box.checked = picked.has(box.dataset.id);
+    box.closest("li").classList.toggle("on", box.checked);
+  }
+  for (const box of document.querySelectorAll("#chapters input[data-ch]")) {
+    const ids = items.filter((it) => it.ch === +box.dataset.ch).map((it) => it.id);
+    const k = ids.filter((id) => picked.has(id)).length;
+    box.checked = k === ids.length;
+    box.indeterminate = k > 0 && k < ids.length;
+  }
+  try { localStorage.setItem(STORE, JSON.stringify([...picked])); } catch {}
+}
+
+$("#chapters").addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.id) {
+    if (t.checked) picked.add(t.dataset.id);
+    else picked.delete(t.dataset.id);
+  } else if (t.dataset.ch) {
+    const ids = items.filter((it) => it.ch === +t.dataset.ch).map((it) => it.id);
+    const all = ids.every((id) => picked.has(id));
+    for (const id of ids) all ? picked.delete(id) : picked.add(id);
+  }
+  update();
+});
+
+document.querySelector(".ms-sum-btns").addEventListener("click", (e) => {
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "all") picked = new Set(items.map((it) => it.id));
+  else if (act === "none") picked.clear();
+  else return;
+  update();
+});
+
+// 合計の高さ（選んだものが増えると行が増える）を、章へ飛ぶときの位置合わせに使う
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--ms-sum-h", `${e.target.offsetHeight}px`)).observe($(".ms-sum"));
+
+update();
+</script>
+</body>
+</html>
