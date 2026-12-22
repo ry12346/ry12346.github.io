@@ -14,13 +14,10 @@
   <div class="page-head">
     <div class="eyebrow">FACILITIES</div>
     <h1>施設</h1>
-    <p>本城（内政・軍事）と支城の施設。今のLvと目標のLvを選ぶと、必要な資源と時間を出します。</p>
+    <p>本城（内政・軍事）と支城の施設。今のLvを選ぶと、次のLvに上げるのに必要な資源と時間を出します。</p>
   </div>
 
-  <div class="fc-bar">
-    <div class="seg fc-tabs" role="tablist" id="tabs"></div>
-    <button type="button" class="ms-btn" id="clear-to">目標をはずす</button>
-  </div>
+  <div class="seg fc-tabs" role="tablist" id="tabs"></div>
   <nav class="ms-jump fc-jump" id="jump" aria-label="施設"></nav>
   <div class="fc-list" id="list"></div>
 </main>
@@ -42,36 +39,27 @@ const fmtSec = (s) => {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`;
 };
 
-// 天守は内政・軍事のどちらにも出す（同じものなので合計は1回だけ）
+// 天守は内政・軍事のどちらにも出す（同じもの）
 const keepOf = (tab) => (tab.key === "branch" ? data.branchKeep : data.keep);
 const itemsOf = (tab) => [keepOf(tab), ...tab.items];
 const all = new Map();
 for (const t of data.tabs) for (const it of itemsOf(t)) all.set(it.id, it);
 const minOf = (it) => it.min ?? 0;
 
-// 今のLv・目標のLv
+// 今のLv（以前の [今, 目標] の形で残っていても読めるように）
 let state = {};
 try { state = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch {}
 const get = (it) => {
-  const s = state[it.id] || [];
-  const cur = Math.min(it.max, Math.max(minOf(it), s[0] ?? minOf(it)));
-  const to = Math.min(it.max, Math.max(cur, s[1] ?? cur));
-  return [cur, to];
+  const s = state[it.id];
+  const v = Array.isArray(s) ? s[0] : s;
+  return Math.min(it.max, Math.max(minOf(it), Number.isFinite(v) ? v : minOf(it)));
 };
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
-
-// cur → to に必要な資源と時間（steps[i] は Lv i → i+1）
-const cost = (it, cur, to) => {
-  const t = [0, 0, 0, 0];
-  for (let i = cur; i < to; i++) it.steps[i].forEach((v, k) => (t[k] += v));
-  return t;
-};
-const resLine = (t) => RES.map((r, k) => (t[k] ? `<span>${r} <b>${n(t[k])}</b></span>` : "")).join("");
 
 let tabKey = localStorage.getItem(TAB_KEY);
 if (!data.tabs.some((t) => t.key === tabKey)) tabKey = data.tabs[0].key;
 
-$("#tabs").innerHTML = data.tabs.map((t) => `<button type="button" role="tab" data-tab="${t.key}">${esc(t.label)}<span class="fc-tab-n" data-n="${t.key}"></span></button>`).join("");
+$("#tabs").innerHTML = data.tabs.map((t) => `<button type="button" role="tab" data-tab="${t.key}">${esc(t.label)}</button>`).join("");
 
 const lvText = (lv) => (lv === 0 ? "未建設" : `Lv${lv}`);
 // スライダー上の位置（%）
@@ -81,11 +69,6 @@ const ticks = (it) => {
   const lo = minOf(it), out = [];
   for (let lv = lo; lv <= it.max; lv++) if (it.max - lo <= 10 || lv % 5 === 0 || lv === lo || lv === it.max) out.push(lv);
   return out;
-};
-// ‹ Lv5 › の形。k=0 は今、k=1 は目標
-const stepper = (k) => {
-  const who = k ? "目標" : "今";
-  return `<div class="fc-step" data-k="${k}"><span class="fc-step-l">${who}</span><button type="button" class="fc-dec" aria-label="${who}のLvを下げる">‹</button><output class="fc-val"></output><button type="button" class="fc-inc" aria-label="${who}のLvを上げる">›</button></div>`;
 };
 
 function levelTable(it) {
@@ -108,7 +91,6 @@ function levelTable(it) {
 }
 
 function card(it) {
-  const aria = (k) => `role="slider" tabindex="0" aria-label="${esc(it.name)} の${k ? "目標" : "今"}のLv" aria-valuemin="${minOf(it)}" aria-valuemax="${it.max}"`;
   const meta = [
     it.unlock ? `天守Lv${it.unlock}で解放` : "",
     `最大Lv${it.max}`,
@@ -122,18 +104,16 @@ function card(it) {
     </div>
     <p class="fc-desc">${esc(it.desc)}${it.special ? `<span class="fc-special">Lv${it.special.lv} 特殊効果：${esc(it.special.text)}</span>` : ""}</p>
     <div class="fc-ctl">
-      ${stepper(0)}<span class="fc-arrow">→</span>${stepper(1)}
+      <div class="fc-step"><span class="fc-step-l">今</span><button type="button" class="fc-dec" aria-label="Lvを下げる">‹</button><output class="fc-val"></output><button type="button" class="fc-inc" aria-label="Lvを上げる">›</button></div>
       <div class="fc-range">
         <div class="fc-rail">
-          <div class="fc-track"><i class="fc-built"></i><i class="fc-fill"></i></div>
-          <span class="fc-thumb" data-k="0" ${aria(0)}></span>
-          <span class="fc-thumb" data-k="1" ${aria(1)}></span>
+          <div class="fc-track"><i class="fc-fill"></i></div>
+          <span class="fc-thumb" role="slider" tabindex="0" aria-label="${esc(it.name)} の今のLv" aria-valuemin="${minOf(it)}" aria-valuemax="${it.max}"></span>
         </div>
         <div class="fc-ticks" aria-hidden="true">${ticks(it).map((lv) => `<span style="left:${pct(it, lv)}%">${lv}</span>`).join("")}</div>
       </div>
-      <button type="button" class="ms-btn fc-max">最大</button>
     </div>
-    <div class="fc-sub"></div>
+    <div class="fc-sub" aria-live="polite"></div>
     <details class="fc-detail"><summary>レベルごとの効果と費用</summary>${levelTable(it)}</details>
   </section>`;
 }
@@ -149,60 +129,39 @@ function renderTab() {
 
 function updateCard(el) {
   const it = all.get(el.dataset.id);
-  const [cur, to] = get(it);
-  el.querySelectorAll(".fc-step").forEach((s) => {
-    const k = +s.dataset.k, v = k ? to : cur;
-    s.querySelector(".fc-val").textContent = lvText(v);
-    s.querySelector(".fc-dec").disabled = k ? to <= cur : cur <= minOf(it);
-    s.querySelector(".fc-inc").disabled = v >= it.max;
-  });
-  el.querySelectorAll(".fc-thumb").forEach((t) => {
-    const v = +t.dataset.k ? to : cur;
-    t.style.left = `${pct(it, v)}%`;
-    t.setAttribute("aria-valuenow", v);
-    t.setAttribute("aria-valuetext", lvText(v));
-  });
-  el.querySelector(".fc-built").style.width = `${pct(it, cur)}%`;
-  const fill = el.querySelector(".fc-fill");
-  fill.style.left = `${pct(it, cur)}%`;
-  fill.style.width = `${pct(it, to) - pct(it, cur)}%`;
-  el.querySelector(".fc-max").disabled = to >= it.max;
-  el.classList.toggle("on", to > cur);
+  const cur = get(it);
+  el.querySelector(".fc-val").textContent = lvText(cur);
+  el.querySelector(".fc-dec").disabled = cur <= minOf(it);
+  el.querySelector(".fc-inc").disabled = cur >= it.max;
+  const thumb = el.querySelector(".fc-thumb");
+  thumb.style.left = `${pct(it, cur)}%`;
+  thumb.setAttribute("aria-valuenow", cur);
+  thumb.setAttribute("aria-valuetext", lvText(cur));
+  el.querySelector(".fc-fill").style.width = `${pct(it, cur)}%`;
+
+  // 今 → 次のLv。最大のときは今の効果だけ
   const sub = el.querySelector(".fc-sub");
-  if (to > cur) {
-    const t = cost(it, cur, to);
-    const eff = it.levels
-      ? it.cols.map((c, k) => `<span>${esc(c)} ${cur ? esc(fmtVal(it.levels[cur - 1][k])) : "—"} → <b>${esc(fmtVal(it.levels[to - 1][k]))}</b></span>`).join("")
-      : "";
-    sub.innerHTML = `<div class="fc-sub-res">${resLine(t)}<span>時間 <b>${fmtSec(t[3])}</b></span></div>${eff ? `<div class="fc-sub-eff">${eff}</div>` : ""}`;
+  const atMax = cur >= it.max;
+  sub.classList.toggle("max", atMax);
+  if (atMax) {
+    const eff = it.levels ? it.cols.map((c, k) => `<span>${esc(c)} <b>${esc(fmtVal(it.levels[cur - 1][k]))}</b></span>`).join("") : "";
+    sub.innerHTML = `<div class="fc-sub-head"><b>${lvText(cur)}</b><span class="fc-sub-tag">最大</span></div>${eff ? `<div class="fc-sub-eff">${eff}</div>` : ""}`;
   } else {
-    sub.innerHTML = "";
+    const s = it.steps[cur];
+    const need = it.keepNeed?.[cur] ? `<span class="fc-need">天守Lv${it.keepNeed[cur]}が必要</span>` : "";
+    const res = RES.map((r, k) => (s[k] ? `<span>${r} <b>${n(s[k])}</b></span>` : "")).join("");
+    const eff = it.levels
+      ? it.cols.map((c, k) => `<span>${esc(c)} ${cur ? esc(fmtVal(it.levels[cur - 1][k])) : "—"} → <b>${esc(fmtVal(it.levels[cur][k]))}</b></span>`).join("")
+      : "";
+    sub.innerHTML = `<div class="fc-sub-head"><b>${lvText(cur)} → Lv${cur + 1}</b>${need}</div><div class="fc-sub-res">${res}<span>時間 <b>${fmtSec(s[3])}</b></span></div>${eff ? `<div class="fc-sub-eff">${eff}</div>` : ""}`;
   }
-  el.querySelectorAll("tbody tr[data-lv]").forEach((tr) => {
-    const lv = +tr.dataset.lv;
-    tr.classList.toggle("fc-in", lv > cur && lv <= to);
-  });
+  el.querySelectorAll("tbody tr[data-lv]").forEach((tr) => tr.classList.toggle("fc-in", +tr.dataset.lv === cur + 1));
 }
 
-// タブの横に、目標を決めた施設の数
-function updateCounts() {
-  for (const tab of data.tabs) {
-    const k = itemsOf(tab).filter((it) => { const [c, to] = get(it); return to > c; }).length;
-    $(`[data-n="${tab.key}"]`).textContent = k ? ` ${k}` : "";
-  }
-}
-const commit = () => { updateCounts(); save(); };
-
-// k=0 は今、k=1 は目標を v にする。今を目標より上げると目標も一緒に上がり、目標は今より下げられない。
-// base はドラッグを始めたときの値（ドラッグ中に押し上げた目標を、戻したときに元へ戻すため）
-function setLv(it, k, v, base = get(it)) {
+function setLv(it, v) {
   v = Math.min(it.max, Math.max(minOf(it), v));
-  let [cur, to] = base;
-  if (k) to = Math.max(cur, v);
-  else { cur = v; to = Math.max(cur, to); }
-  const [c0, t0] = get(it);
-  if (cur === c0 && to === t0) return;
-  state[it.id] = [cur, to];
+  if (v === get(it)) return;
+  state[it.id] = v;
   // 天守は内政・軍事の両方に出るので、もう一方の表示もそろえる
   document.querySelectorAll(`.fc-item[data-id="${CSS.escape(it.id)}"]`).forEach(updateCard);
 }
@@ -215,67 +174,52 @@ $("#tabs").addEventListener("click", (e) => {
   renderTab();
 });
 
-// ‹ › と「最大」
+// ‹ ›
 $("#list").addEventListener("click", (e) => {
-  const b = e.target.closest(".fc-dec,.fc-inc,.fc-max");
+  const b = e.target.closest(".fc-dec,.fc-inc");
   if (!b) return;
   const it = all.get(b.closest(".fc-item").dataset.id);
-  const [cur, to] = get(it);
-  if (b.classList.contains("fc-max")) setLv(it, 1, it.max);
-  else {
-    const k = +b.closest(".fc-step").dataset.k;
-    setLv(it, k, (k ? to : cur) + (b.classList.contains("fc-inc") ? 1 : -1));
-  }
-  commit();
+  setLv(it, get(it) + (b.classList.contains("fc-inc") ? 1 : -1));
+  save();
 });
 
-// スライダー：押した所に近いほうのつまみが動く。今と目標が同じ位置なら、動かした向きで決める（右＝目標、左＝今）
+// スライダー
 let drag = null;
 const lvAt = (rail, it, x) => {
   const r = rail.getBoundingClientRect(), lo = minOf(it);
   return lo + Math.round(Math.min(1, Math.max(0, (x - r.left) / r.width)) * (it.max - lo));
-};
-const pickThumb = ([cur, to], v) => {
-  if (cur === to) return v > to ? 1 : v < cur ? 0 : null;
-  return Math.abs(v - cur) < Math.abs(v - to) ? 0 : 1;
 };
 $("#list").addEventListener("pointerdown", (e) => {
   const range = e.target.closest(".fc-range");
   if (!range || e.button !== 0) return;
   const it = all.get(range.closest(".fc-item").dataset.id);
   const rail = range.querySelector(".fc-rail");
-  const base = get(it), v = lvAt(rail, it, e.clientX);
-  drag = { it, rail, base, v0: v, k: pickThumb(base, v), id: e.pointerId, moved: false };
+  const v = lvAt(rail, it, e.clientX);
+  drag = { it, rail, base: get(it), v0: v, id: e.pointerId, moved: false };
   try { range.setPointerCapture(e.pointerId); } catch {}
   // 指のときは、縦にスクロールしようとして触れただけで値が変わらないよう、動かすか離すまで待つ
-  if (e.pointerType === "mouse" && drag.k != null) { setLv(it, drag.k, v, base); drag.moved = true; }
+  if (e.pointerType === "mouse") { setLv(it, v); drag.moved = true; }
   e.preventDefault();
 });
 $("#list").addEventListener("pointermove", (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   const v = lvAt(drag.rail, drag.it, e.clientX);
-  if (drag.k == null) {
-    if (v === drag.v0) return;
-    drag.k = v > drag.v0 ? 1 : 0;
-  }
-  if (!drag.moved && v === drag.v0 && e.pointerType !== "mouse") return;
+  if (!drag.moved && v === drag.v0) return;
   drag.moved = true;
-  setLv(drag.it, drag.k, v, drag.base);
-  updateCounts();
+  setLv(drag.it, v);
 });
 $("#list").addEventListener("pointerup", (e) => {
   if (!drag || e.pointerId !== drag.id) return;
-  if (!drag.moved && drag.k != null) setLv(drag.it, drag.k, drag.v0, drag.base); // 指で軽くたたいたとき
+  if (!drag.moved) setLv(drag.it, drag.v0); // 指で軽くたたいたとき
   drag = null;
-  commit();
+  save();
 });
 $("#list").addEventListener("pointercancel", (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   // 縦スクロールに変わったときは元に戻す
-  state[drag.it.id] = drag.base;
-  document.querySelectorAll(`.fc-item[data-id="${CSS.escape(drag.it.id)}"]`).forEach(updateCard);
+  setLv(drag.it, drag.base);
   drag = null;
-  commit();
+  save();
 });
 
 // キーボード：← → で1つ、PageUp/PageDown で5つ、Home/End で端まで
@@ -283,25 +227,15 @@ $("#list").addEventListener("keydown", (e) => {
   const t = e.target.closest(".fc-thumb");
   if (!t) return;
   const it = all.get(t.closest(".fc-item").dataset.id);
-  const k = +t.dataset.k, [cur, to] = get(it), v = k ? to : cur;
+  const v = get(it);
   const nv = { ArrowLeft: v - 1, ArrowDown: v - 1, ArrowRight: v + 1, ArrowUp: v + 1, PageDown: v - 5, PageUp: v + 5, Home: minOf(it), End: it.max }[e.key];
   if (nv == null) return;
   e.preventDefault();
-  setLv(it, k, nv);
-  commit();
-});
-
-$("#clear-to").addEventListener("click", () => {
-  for (const it of all.values()) {
-    const [cur] = get(it);
-    state[it.id] = [cur, cur];
-  }
-  document.querySelectorAll("#list .fc-item").forEach(updateCard);
-  commit();
+  setLv(it, nv);
+  save();
 });
 
 renderTab();
-updateCounts();
 </script>
 </body>
 </html>
