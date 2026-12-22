@@ -320,50 +320,45 @@ footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;font-size:11px;color:v
 }
 
 /* ---------- facilities page ---------- */
-.fc-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.fc-tabs{margin:0 0 10px}
 .fc-tabs button{padding:7px 20px;font-size:14px}
-.fc-tab-n{font-size:11px}
 .fc-list{display:grid;gap:10px}
 .fc-item{padding:14px 16px;scroll-margin-top:76px}
-.fc-item.on{border-color:#d9c39a}
 .fc-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .fc-name{margin:0;font-size:17px}
 .fc-meta{display:flex;flex-wrap:wrap;gap:4px}
 .fc-meta span{font-size:11px;border-radius:6px;padding:1px 7px;background:#eef1f0;color:#3f4c53;white-space:nowrap}
 .fc-desc{margin:4px 0 8px;font-size:13px;color:#4b5960}
 .fc-special{display:block;font-size:12px;color:#7a5a24}
-.fc-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:13px}
-.fc-ctl .ms-btn{padding:6px 12px}
-.fc-ctl .ms-btn:disabled{opacity:.45;cursor:default}
-.fc-arrow{color:var(--muted)}
+.fc-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px}
 /* ‹ Lv5 › */
 .fc-step{display:flex;align-items:center;gap:6px}
 .fc-step-l{font-size:12px;font-weight:700;color:var(--muted)}
-.fc-step-l::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:#fff;border:2px solid #8a9ba4}
-.fc-step[data-k="1"] .fc-step-l::before{background:var(--navy);border-color:var(--navy)}
 .fc-step button{width:32px;height:32px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);font-size:18px;line-height:1;font-weight:700;cursor:pointer;padding:0 0 2px;touch-action:manipulation}
 .fc-step button:hover:not(:disabled){border-color:#c4a56f}
 .fc-step button:disabled{opacity:.35;cursor:default}
 .fc-step button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .fc-val{min-width:4.2em;text-align:center;font-size:15px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
-/* 今と目標の2つのつまみ。今より左は建設済み、今から目標までは金色 */
+/* スライダー（今のLvまでを金色に） */
 .fc-range{flex:1 1 240px;max-width:560px;padding:0 12px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 .fc-rail{position:relative;height:26px}
 .fc-track{position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:#e2e6e4}
-.fc-track i{position:absolute;top:0;bottom:0;left:0;border-radius:3px}
-.fc-built{background:#a9b7bf}
-.fc-fill{background:var(--gold)}
-.fc-thumb{position:absolute;top:2px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;border:2px solid #8a9ba4;box-shadow:0 1px 4px rgba(0,0,0,.18)}
-.fc-thumb[data-k="1"]{top:5px;width:16px;height:16px;margin-left:-8px;background:var(--navy);border:2px solid #fff;box-shadow:0 0 0 1px var(--navy),0 1px 4px rgba(0,0,0,.2)}
+.fc-fill{position:absolute;top:0;bottom:0;left:0;border-radius:3px;background:var(--gold)}
+.fc-thumb{position:absolute;top:2px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--navy);border:3px solid #fff;box-shadow:0 0 0 1px var(--navy),0 1px 4px rgba(0,0,0,.2)}
 .fc-thumb:focus{outline:none}
 .fc-thumb:focus-visible{box-shadow:0 0 0 3px var(--gold)}
 .fc-ticks{position:relative;height:15px;font-size:10px;line-height:15px;color:var(--muted);font-variant-numeric:tabular-nums}
 .fc-ticks span{position:absolute;transform:translateX(-50%)}
-.fc-sub:empty{display:none}
-.fc-sub{margin-top:8px;background:var(--gold-soft);border-radius:10px;padding:8px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+/* 次のLvへ */
+.fc-sub{margin-top:8px;background:var(--gold-soft);border-radius:10px;padding:8px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.fc-sub.max{background:#eef1f0}
+.fc-sub-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:14px;color:var(--navy)}
+.fc-sub-head .fc-need{margin-left:0;font-size:11px}
+.fc-sub-tag{font-size:11px;font-weight:700;color:var(--muted)}
 .fc-sub-res,.fc-sub-eff{display:flex;flex-wrap:wrap;gap:0 14px}
 .fc-sub span{white-space:nowrap}
 .fc-sub-eff{font-size:12px;color:#5d4a26;margin-top:2px}
+.fc-sub.max .fc-sub-eff{color:#3f4c53}
 .fc-detail{margin-top:8px}
 .fc-detail summary{cursor:pointer;color:var(--navy2);font-weight:700;font-size:12px}
 .fc-table{margin-top:8px;max-height:none}
@@ -375,13 +370,5 @@ footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;font-size:11px;color:v
 .fc-need{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;color:var(--warn)}
 @media (max-width:760px){
   .fc-item{scroll-margin-top:12px;padding:12px}
-  /* 今と目標を1行に収める */
-  .fc-ctl{gap:8px 10px}
-  .fc-arrow{display:none}
-  .fc-step{gap:3px}
-  .fc-step-l{font-size:11px;margin-right:1px}
-  .fc-step-l::before{width:9px;height:9px;margin-right:2px}
-  .fc-step button{width:30px;height:30px}
-  .fc-val{min-width:3.3em;font-size:14px}
   .fc-jump{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 }
