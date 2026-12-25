@@ -25,6 +25,12 @@ export const TOOLS = [
     desc: "敵部隊の記録・検索、マイ編成、模擬戦（土地守備軍・Tier測定）をまとめた一門向けの作戦室",
   },
   {
+    url: "https://ry12346.github.io/map-strategy-tool/?season=pk3",
+    icon: "図",
+    title: "真戦マップ",
+    desc: "PKシーズンの地図。城・関所の検索と、移動・占領ルートの探索",
+  },
+  {
     url: "https://ry12346.github.io/occupation-time-calculator/",
     icon: "時",
     title: "占領時間・到着予想時刻計算",
