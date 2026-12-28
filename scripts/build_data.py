@@ -477,8 +477,8 @@ def main():
         rec["limited"] = (official_heroes.get(key) or {}).get("限定") or (ken_gen.get(key) or {}).get("limited", "")
         if not rec["traits"] and key in ken_gen:
             rec["traits"] = ken_gen[key]["traits"]
-        if not rec["troopBonus"]:
-            # Wiki にまだページが無い武将（新シーズンの武将など）は、特性の「部隊の足軽レベル+2」などから作る
+        if rec["traits"]:
+            # 兵種ボーナスは特性の「部隊の足軽レベル+2」などから作る。Wiki の兵種ボーナス欄は、同じページの特性と合わないものが多い（例：柴田勝家は 馬術Ⅲ=+3 なのに +2）
             rec["troopBonus"] = troop_bonus_from_traits(rec["traits"])
         if not rec["kana"] and key in slg_gen:
             rec["kana"] = slg_gen[key]["kana"]
